@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 )
@@ -21,13 +22,35 @@ type reply struct {
 	body   string
 }
 
+// record is what the server was asked, written by its goroutines and read by the test.
+type record struct {
+	mu   sync.Mutex
+	list []seen
+}
+
+func (r *record) add(s seen) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.list = append(r.list, s)
+}
+
+func (r *record) all() []seen {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return append([]seen(nil), r.list...)
+}
+
 // serve answers each call in turn; a zero status closes the connection without an answer.
-func serve(t *testing.T, answers ...reply) (*Client, *[]seen, *[]time.Duration) {
+func serve(t *testing.T, answers ...reply) (*Client, *record, *[]time.Duration) {
 	t.Helper()
-	calls, waits := []seen{}, []time.Duration{}
+	calls, waits := &record{}, []time.Duration{}
+	var turn sync.Mutex
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		calls = append(calls, seen{r.Method, r.URL.RequestURI(), string(body), r.Header.Clone()})
+		calls.add(seen{r.Method, r.URL.RequestURI(), string(body), r.Header.Clone()})
+		turn.Lock()
+		defer turn.Unlock()
 		if len(answers) == 0 {
 			t.Errorf("one call too many: %s %s", r.Method, r.URL)
 
@@ -58,7 +81,7 @@ func serve(t *testing.T, answers ...reply) (*Client, *[]seen, *[]time.Duration) 
 		return nil
 	}
 
-	return client, &calls, &waits
+	return client, calls, &waits
 }
 
 func equal(t *testing.T, want, got any) {
@@ -81,7 +104,7 @@ func TestATemplateGoesOutWithItsValues(t *testing.T) {
 	none(t, err)
 	equal(t, int64(9183), sent.ID)
 	equal(t, "accepted", sent.Status)
-	call := (*calls)[0]
+	call := calls.all()[0]
 	equal(t, "POST /api/v1/messages/template", call.method+" "+call.uri)
 	equal(t, "Bearer abk_test", call.headers.Get("Authorization"))
 	equal(t, `{"language":"ar","reference":"order-1042","template":"order_shipped","to":"966501234567","variables":["Sara","1042"]}`, call.body)
@@ -106,7 +129,7 @@ func TestAnUncertainSendIsNotAnErrorAndIsNotSentAgain(t *testing.T) {
 	none(t, err)
 	equal(t, true, sent.Uncertain)
 	equal(t, int64(77), sent.ID)
-	equal(t, 1, len(*calls))
+	equal(t, 1, lencalls.all())
 }
 
 func TestOnlyASendWithAReferenceIsTriedAgain(t *testing.T) {
@@ -114,13 +137,13 @@ func TestOnlyASendWithAReferenceIsTriedAgain(t *testing.T) {
 	sent, err := client.SendText(context.Background(), Text{To: "1", Body: "hi", Reference: "r"})
 	none(t, err)
 	equal(t, true, sent.Duplicate)
-	equal(t, 3, len(*calls))
+	equal(t, 3, lencalls.all())
 
 	client, calls, _ = serve(t, reply{})
 	if _, err := client.SendText(context.Background(), Text{To: "1", Body: "hi"}); err == nil {
 		t.Error("a lost answer without a reference must be an error")
 	}
-	equal(t, 1, len(*calls))
+	equal(t, 1, lencalls.all())
 }
 
 func TestALimitWaitsAsLongAsItSays(t *testing.T) {
@@ -140,7 +163,7 @@ func TestCodesAreSignedAndTheirLimitsAreLeftToTheCaller(t *testing.T) {
 	sent, err := client.SendOTP(context.Background(), OTPRequest{Phone: "201001234567", Lang: "ar"})
 	none(t, err)
 	equal(t, "5f1c", sent.RequestID)
-	first := (*calls)[0]
+	first := calls.all()[0]
 	equal(t, `{"phone":"201001234567","lang":"ar"}`, first.body)
 	equal(t, "ab_otp_test", first.headers.Get("X-Public-Key"))
 	equal(t, "sha256="+sign("sk_otp_test", []byte(first.body)), first.headers.Get("X-Signature"))
@@ -155,7 +178,7 @@ func TestCodesAreSignedAndTheirLimitsAreLeftToTheCaller(t *testing.T) {
 	status, err := client.OTPStatus(context.Background(), "5f1c")
 	none(t, err)
 	equal(t, "verified", status)
-	equal(t, 4, len(*calls))
+	equal(t, 4, lencalls.all())
 }
 
 func TestNothingLeavesWithoutAKey(t *testing.T) {
