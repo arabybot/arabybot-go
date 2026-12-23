@@ -129,7 +129,7 @@ func TestAnUncertainSendIsNotAnErrorAndIsNotSentAgain(t *testing.T) {
 	none(t, err)
 	equal(t, true, sent.Uncertain)
 	equal(t, int64(77), sent.ID)
-	equal(t, 1, lencalls.all())
+	equal(t, 1, len(calls.all()))
 }
 
 func TestOnlyASendWithAReferenceIsTriedAgain(t *testing.T) {
@@ -137,13 +137,13 @@ func TestOnlyASendWithAReferenceIsTriedAgain(t *testing.T) {
 	sent, err := client.SendText(context.Background(), Text{To: "1", Body: "hi", Reference: "r"})
 	none(t, err)
 	equal(t, true, sent.Duplicate)
-	equal(t, 3, lencalls.all())
+	equal(t, 3, len(calls.all()))
 
 	client, calls, _ = serve(t, reply{})
 	if _, err := client.SendText(context.Background(), Text{To: "1", Body: "hi"}); err == nil {
 		t.Error("a lost answer without a reference must be an error")
 	}
-	equal(t, 1, lencalls.all())
+	equal(t, 1, len(calls.all()))
 }
 
 func TestALimitWaitsAsLongAsItSays(t *testing.T) {
@@ -178,7 +178,7 @@ func TestCodesAreSignedAndTheirLimitsAreLeftToTheCaller(t *testing.T) {
 	status, err := client.OTPStatus(context.Background(), "5f1c")
 	none(t, err)
 	equal(t, "verified", status)
-	equal(t, 4, lencalls.all())
+	equal(t, 4, len(calls.all()))
 }
 
 func TestNothingLeavesWithoutAKey(t *testing.T) {
