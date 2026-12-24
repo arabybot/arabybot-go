@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs alertmanager-whatsapp as a service, with the settings of /var/snap/arabybot/common/bridge.conf:
+#   ARABYBOT_SEND_KEY=abk_your_key
+#   BRIDGE_OPTIONS="-receiver oncall=201001234567 -template server_alert -language en"
+set -eu
+settings=$SNAP_COMMON/bridge.conf
+if [ ! -r "$settings" ]; then
+  echo "write $settings first: ARABYBOT_SEND_KEY and BRIDGE_OPTIONS" >&2
+  exit 1
+fi
+set -a
+. "$settings"
+set +a
+# shellcheck disable=SC2086 # the options are meant to be split
+exec "$SNAP/bin/alertmanager-whatsapp" ${BRIDGE_OPTIONS:-}

@@ -4,9 +4,10 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/arabybot/arabybot-go.svg)](https://pkg.go.dev/github.com/arabybot/arabybot-go)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The official Go client for [ArabyBot](https://arabybot.com), the Arabic-first platform for selling to and serving customers on WhatsApp, Messenger, Instagram and TikTok. Two things live here:
+The official Go client for [ArabyBot](https://arabybot.com), the Arabic-first platform for selling to and serving customers on WhatsApp, Messenger, Instagram and TikTok. Three things live here:
 
 - **The client**: send approved WhatsApp templates and 24-hour texts, read where a message is, send and verify one-time codes, and check the webhooks ArabyBot signs. No dependencies, Go 1.21 or newer.
+- **[`arabybot`](#from-the-command-line)**: the same from a terminal, a script or cron, without writing Go.
 - **[`alertmanager-whatsapp`](#alerts-on-whatsapp)**: a small server that puts [Prometheus Alertmanager and Grafana alerts on WhatsApp](https://arabybot.com/integrations/prometheus).
 
 ```bash
@@ -83,6 +84,30 @@ Every refusal is an `*arabybot.Error` with `Code`, `Message`, `Status`, `RetryAf
 | `OPTED_OUT` | this customer turned off marketing messages |
 | `META_REFUSED` | WhatsApp refused the message, with its reason in `Details["meta_code"]` |
 
+## From the command line
+
+```bash
+go install github.com/arabybot/arabybot-go/cmd/arabybot@latest
+```
+
+Ready binaries for Linux, macOS, Windows and FreeBSD are on the [releases page](https://github.com/arabybot/arabybot-go/releases).
+
+```bash
+arabybot login                # keeps the send key on this computer, readable by you alone
+arabybot templates            # the approved templates and the values each one needs
+arabybot send -to 201001234567 -template backup_done -lang en -var web-1 -var 03:12
+arabybot status 84213
+```
+
+`login` reads the key from the keyboard or a pipe, never from the command itself, so it does not stay in the shell's history. `ARABYBOT_SEND_KEY` in the environment is used first. Every command takes `-json`, and `-text -` sends what comes through a pipe.
+
+The exit code says what a script should do next: `0` done, `1` refused, `2` wrong command, `3` not reached, so the same command may work in a while. Give a message its own `-ref` and it can be tried again without arriving twice:
+
+```bash
+# at the end of a backup script
+arabybot send -to 201001234567 -template backup_done -lang en -var "$(hostname)" -var "$(date +%H:%M)" -ref "backup-$(date +%F)"
+```
+
 ## Alerts on WhatsApp
 
 `alertmanager-whatsapp` receives the webhooks of [Prometheus Alertmanager](https://prometheus.io/docs/alerting/latest/configuration/#webhook_config) and of Grafana's webhook contact point, and sends each notification to the phones you choose.
@@ -144,7 +169,7 @@ Docs: https://arabybot.com/developers. Support: support@arabybot.com.
 
 ## بالعربي
 
-المكتبة الرسمية لعربي بوت على لغة Go: تبعت قوالب ورسائل واتساب من نظامك، وأكواد التحقق على واتساب، وتتأكد من توقيع التنبيهات. ومعاها أداة `alertmanager-whatsapp` اللي بتوصّل تنبيهات السيرفرات من Prometheus و Grafana على واتساب للأرقام اللي تختارها.
+المكتبة الرسمية لعربي بوت على لغة Go: تبعت قوالب ورسائل واتساب من نظامك، وأكواد التحقق على واتساب، وتتأكد من توقيع التنبيهات. ومعاها أمر `arabybot` اللي بيبعت الرسايل من سطر الأوامر ومن الـ cron، وأداة `alertmanager-whatsapp` اللي بتوصّل تنبيهات السيرفرات من Prometheus و Grafana على واتساب للأرقام اللي تختارها.
 
 الشرح بالعربي: https://arabybot.com/integrations/prometheus
 

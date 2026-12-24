@@ -1,0 +1,71 @@
+name: arabybot
+title: ArabyBot for WhatsApp messages
+summary: Send WhatsApp messages from the command line, scripts, cron and alerts
+description: |
+  Send a WhatsApp message when a backup ends, a disk fills up or an order ships: one command in a
+  terminal, a script or cron.
+
+      arabybot login
+      arabybot send -to 201001234567 -template backup_done -lang en -var web-1 -var 03:12
+      df -h / | arabybot send -to 201001234567 -text -
+
+  It uses WhatsApp's official Business API through an ArabyBot account, so no phone or browser has to
+  stay open. Meta approves the templates, and an approved template reaches a person at any hour. A free
+  text reaches someone who wrote to you in the last 24 hours.
+
+  * The answer and the exit code tell a script whether the message was taken, refused, or worth trying again
+  * With `-ref` the same message is never sent twice, even when a job runs again
+  * `arabybot status` says whether it was delivered and read
+  * `-json` prints every answer for other programs
+
+  `arabybot.alertmanager-whatsapp` puts the alerts of Prometheus Alertmanager and Grafana on WhatsApp.
+  To run it as a service, write its settings in /var/snap/arabybot/common/bridge.conf, then
+  `sudo snap start --enable arabybot.bridge`.
+
+  You need an ArabyBot plan that includes Developer tools, and your own WhatsApp Business number.
+  The program is open source. WhatsApp is a trademark of Meta; this program is made by ArabyBot.
+license: MIT
+icon: snap/local/icon.png
+website: https://arabybot.com/integrations/command-line?lang=en
+contact:
+  - https://arabybot.com/contact?lang=en
+  - support@arabybot.com
+source-code: https://github.com/arabybot/arabybot-go
+issues: https://github.com/arabybot/arabybot-go/issues
+
+base: core24
+version: '1.1.0'
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+parts:
+  programs:
+    plugin: go
+    source: .
+    build-snaps: [go/latest/stable]
+    build-environment:
+      - CGO_ENABLED: '0'
+  bridge:
+    plugin: dump
+    source: snap/local
+    organize:
+      bridge: bin/bridge
+    prime: [bin/bridge]
+
+apps:
+  arabybot:
+    command: bin/arabybot
+    plugs: [network]
+  alertmanager-whatsapp:
+    command: bin/alertmanager-whatsapp
+    plugs: [network, network-bind]
+  bridge:
+    command: bin/bridge
+    daemon: simple
+    install-mode: disable
+    restart-condition: on-failure
+    restart-delay: 10s
+    plugs: [network, network-bind]

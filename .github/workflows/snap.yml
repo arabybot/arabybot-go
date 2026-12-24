@@ -1,0 +1,41 @@
+name: Snap
+
+on:
+  push:
+    branches: [main]
+    paths: ['snap/**', '.github/workflows/snap.yml', '**.go', 'go.mod']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    name: Build it, install it and use it
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: snapcore/action-build@v1
+        id: build
+      - run: sudo snap install --dangerous "$SNAP_FILE"
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+      - name: Use it, inside its own confinement
+        run: |
+          arabybot version | grep -x 'arabybot 1.1.0'
+          arabybot help | grep -q 'arabybot send'
+          code=0; arabybot send -to 201001234567 -template x || code=$?; test "$code" = 2
+          code=0; ARABYBOT_SEND_KEY=abk_not_a_real_key arabybot whoami || code=$?; test "$code" = 1
+          code=0; echo abk_not_a_real_key | arabybot login || code=$?; test "$code" = 1
+          arabybot.alertmanager-whatsapp -h 2>&1 | grep -q -- -receiver
+          snap services arabybot | grep -E 'arabybot.bridge +disabled +inactive'
+          printf 'ARABYBOT_SEND_KEY=abk_not_a_real_key\nBRIDGE_OPTIONS="-receiver oncall=201001234567 -template server_alert -language en"\n' | sudo install -m 600 /dev/stdin /var/snap/arabybot/common/bridge.conf
+          sudo snap start --enable arabybot.bridge
+          sleep 3
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9094/healthz)" = 204
+          sudo snap logs arabybot.bridge | grep 'listening on 127.0.0.1:9094 for 1 receivers'
+      - run: ls -l ./*.snap

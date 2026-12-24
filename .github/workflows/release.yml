@@ -17,13 +17,16 @@ jobs:
           go-version: stable
           cache: false
       - run: go test ./...
-      - name: Build alertmanager-whatsapp
+      - name: Build arabybot and alertmanager-whatsapp
         run: |
           mkdir dist
           for target in linux/amd64 linux/arm64 linux/arm darwin/amd64 darwin/arm64 windows/amd64 freebsd/amd64; do
-            os=${target%/*}; arch=${target#*/}; name=alertmanager-whatsapp_${GITHUB_REF_NAME#v}_${os}_${arch}
-            if [ "$os" = windows ]; then name=$name.exe; fi
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "dist/$name" ./cmd/alertmanager-whatsapp
+            os=${target%/*}; arch=${target#*/}
+            for program in arabybot alertmanager-whatsapp; do
+              name=${program}_${GITHUB_REF_NAME#v}_${os}_${arch}
+              if [ "$os" = windows ]; then name=$name.exe; fi
+              CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "dist/$name" "./cmd/$program"
+            done
           done
           cd dist && sha256sum * > SHA256SUMS
       - run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
