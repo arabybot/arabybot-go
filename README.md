@@ -86,8 +86,11 @@ Every refusal is an `*arabybot.Error` with `Code`, `Message`, `Status`, `RetryAf
 
 ## From the command line
 
+[![arabybot on the Snap Store](https://snapcraft.io/arabybot/badge.svg)](https://snapcraft.io/arabybot)
+
 ```bash
-go install github.com/arabybot/arabybot-go/cmd/arabybot@latest
+sudo snap install arabybot                                          # Ubuntu and any Linux with snap
+go install github.com/arabybot/arabybot-go/cmd/arabybot@latest      # any system with Go
 ```
 
 Ready binaries for Linux, macOS, Windows and FreeBSD are on the [releases page](https://github.com/arabybot/arabybot-go/releases).
@@ -115,6 +118,8 @@ arabybot send -to 201001234567 -template backup_done -lang en -var "$(hostname)"
 ```bash
 go install github.com/arabybot/arabybot-go/cmd/alertmanager-whatsapp@latest
 ```
+
+The [snap](https://snapcraft.io/arabybot) has it too, as `arabybot.alertmanager-whatsapp`.
 
 Ready binaries for Linux, macOS, Windows and FreeBSD are on the [releases page](https://github.com/arabybot/arabybot-go/releases).
 
