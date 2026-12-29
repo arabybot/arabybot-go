@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-29)
+
+- The package text names the guide of the one-time codes. The code is the same.
+
 ## 1.1.0 (2026-12-24)
 
 - `arabybot`: send templates and texts, read a message's status and list the templates from the command line.

@@ -34,7 +34,7 @@ source-code: https://github.com/arabybot/arabybot-go
 issues: https://github.com/arabybot/arabybot-go/issues
 
 base: core24
-version: '1.1.0'
+version: '1.1.1'
 grade: stable
 confinement: strict
 platforms:

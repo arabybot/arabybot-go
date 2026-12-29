@@ -1,7 +1,8 @@
 // Package arabybot is the official Go client of ArabyBot: send approved WhatsApp templates and 24-hour texts, read where
 // a message is, send and verify one-time codes over WhatsApp, and check the webhooks ArabyBot signs.
 //
-// The APIs are described at https://arabybot.com/developers.
+// The APIs are described at https://arabybot.com/developers, and the one-time codes, with every field, limit and refusal, in
+// the WhatsApp OTP API guide at https://arabybot.com/guides/whatsapp-otp-api?lang=en.
 package arabybot
 
 import (
@@ -19,7 +20,7 @@ import (
 )
 
 // Version is the version of this client.
-const Version = "1.1.0"
+const Version = "1.1.1"
 
 const (
 	baseURL     = "https://app.arabybot.com"
