@@ -59,6 +59,8 @@ if arabybot.Code(err) == "invalid_code" {
 
 A limit such as `cooldown` comes back as an error with `RetryAfter` and is never retried for you, so you can tell the person when to ask again.
 
+The codes come from ArabyBot's shared number, without a monthly fee or a Meta account, or from your own. Prices of both, next to Twilio Verify and Meta directly: [WhatsApp OTP providers](https://arabybot.com/guides/whatsapp-otp-providers?lang=en).
+
 ## Webhooks
 
 ```go
